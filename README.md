@@ -1,12 +1,15 @@
 # Chroma packages
 
-Install [`collector`](https://github.com/chrom-ar/collector-cli), the
-command-line client for Collector.
+Install Chroma's command-line tools:
+[`collector`](https://github.com/chrom-ar/collector-cli), the client for
+Collector, and [`hkr`](https://github.com/chrom-ar/hkr-cli), the client
+for HKr. Swap `collector` for `hkr` below to install HKr's.
 
 ## macOS and Linux
 
 ```sh
 curl -fsSL https://packages.chrom.ar/collector/install.sh | sh
+curl -fsSL https://packages.chrom.ar/hkr/install.sh | sh
 ```
 
 Run it again to upgrade.
