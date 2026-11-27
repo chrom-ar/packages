@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs collector/install.sh against a folder of release archives (collector-cli's
+# Runs chroma/install.sh against a folder of release archives (chroma-cli's
 # dist/ after make release-snapshot), served locally, on Debian and Alpine:
 # it installs, the binary runs, and a tampered archive is refused. Needs
 # Docker.
@@ -22,7 +22,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$work/site/latest/download" "$work/bad/latest/download"
-cp "$1"/collector_linux_*.tar.gz "$1"/checksums.txt "$work/site/latest/download/"
+cp "$1"/chroma_linux_*.tar.gz "$1"/checksums.txt "$work/site/latest/download/"
 cp "$work/site/latest/download/"* "$work/bad/latest/download/"
 for f in "$work/bad/latest/download/"*.tar.gz; do echo tampered >>"$f"; done
 chmod -R a+rX "$work"
@@ -34,15 +34,15 @@ url=http://$net-site:8000
 
 for image in debian:stable-slim alpine:latest; do
 	echo "== $image"
-	docker run --rm --network "$net" -v "$root/collector/install.sh:/install.sh:ro" "$image" sh -euc '
+	docker run --rm --network "$net" -v "$root/chroma/install.sh:/install.sh:ro" "$image" sh -euc '
 		command -v curl >/dev/null || { apt-get update -qq >/dev/null 2>&1 && apt-get install -qq -y curl >/dev/null 2>&1; } || apk add -q curl
 		until curl -fsS '"$url"'/site/latest/download/checksums.txt >/dev/null; do sleep 1; done
-		COLLECTOR_DOWNLOAD_URL='"$url"'/site sh /install.sh
-		collector --version
-		if COLLECTOR_DOWNLOAD_URL='"$url"'/bad COLLECTOR_INSTALL_DIR=/tmp/bad sh /install.sh; then
+		CHROMA_DOWNLOAD_URL='"$url"'/site sh /install.sh
+		chroma --version
+		if CHROMA_DOWNLOAD_URL='"$url"'/bad CHROMA_INSTALL_DIR=/tmp/bad sh /install.sh; then
 			echo "a tampered archive was installed" >&2; exit 1
 		fi
-		test ! -e /tmp/bad/collector
+		test ! -e /tmp/bad/chroma
 	'
 done
 echo "== ok"

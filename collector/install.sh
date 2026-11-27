@@ -1,4 +1,5 @@
 #!/bin/sh
+# Deprecated: chroma replaces collector (see chroma/install.sh).
 # Installs the Collector CLI (collector) on macOS or Linux, amd64 or arm64:
 #
 #   curl -fsSL https://packages.chrom.ar/collector/install.sh | sh
@@ -16,6 +17,9 @@ fail() {
 	echo "collector install: $*" >&2
 	exit 1
 }
+
+echo "collector install: collector is deprecated; chroma replaces it (chroma collector <command>):" >&2
+echo "  curl -fsSL https://packages.chrom.ar/chroma/install.sh | sh" >&2
 
 case $(uname -s) in
 Darwin) os=darwin ;;

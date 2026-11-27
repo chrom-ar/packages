@@ -1,6 +1,6 @@
 name: check
 
-# Builds the repositories with a throwaway key and installs collector from them
+# Builds the repositories with a throwaway key and installs every package from them
 # with apt (Debian) and dnf (Fedora).
 
 on:

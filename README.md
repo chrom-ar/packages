@@ -1,15 +1,17 @@
 # Chroma packages
 
-Install Chroma's command-line tools:
-[`collector`](https://github.com/chrom-ar/collector-cli), the client for
-Collector, and [`hkr`](https://github.com/chrom-ar/hkr-cli), the client
-for HKr. Swap `collector` for `hkr` below to install HKr's.
+Install [`chroma`](https://github.com/chrom-ar/chroma-cli), Chroma's
+command-line tool. Its package is `chroma-cli`, since distributions
+already have an unrelated `chroma`; the command is `chroma`.
+
+> `chroma` replaces the deprecated `collector` and `hkr` CLIs: `collector
+> <command>` is now `chroma collector <command>`. Their packages and
+> installers still work, but get no new features; switch to `chroma`.
 
 ## macOS and Linux
 
 ```sh
-curl -fsSL https://packages.chrom.ar/collector/install.sh | sh
-curl -fsSL https://packages.chrom.ar/hkr/install.sh | sh
+curl -fsSL https://packages.chrom.ar/chroma/install.sh | sh
 ```
 
 Run it again to upgrade.
@@ -19,7 +21,7 @@ Run it again to upgrade.
 ```sh
 curl -fsSL https://packages.chrom.ar/chroma.gpg | sudo tee /usr/share/keyrings/chroma.gpg >/dev/null
 echo "deb [signed-by=/usr/share/keyrings/chroma.gpg] https://packages.chrom.ar/apt stable main" | sudo tee /etc/apt/sources.list.d/chroma.list
-sudo apt update && sudo apt install collector
+sudo apt update && sudo apt install chroma-cli
 ```
 
 Upgrade with `sudo apt update && sudo apt upgrade`.
@@ -28,7 +30,7 @@ Upgrade with `sudo apt update && sudo apt upgrade`.
 
 ```sh
 sudo curl -fsSLo /etc/yum.repos.d/chroma.repo https://packages.chrom.ar/rpm/chroma.repo
-sudo dnf install collector
+sudo dnf install chroma-cli
 ```
 
 Upgrade with `sudo dnf upgrade`.
@@ -37,7 +39,7 @@ Upgrade with `sudo dnf upgrade`.
 
 ```sh
 sudo zypper addrepo https://packages.chrom.ar/rpm/chroma.repo
-sudo zypper install collector
+sudo zypper install chroma-cli
 ```
 
 Upgrade with `sudo zypper update`.
@@ -46,15 +48,15 @@ Upgrade with `sudo zypper update`.
 
 ```sh
 # Debian, Ubuntu
-sudo apt remove collector
+sudo apt remove chroma-cli
 sudo rm /etc/apt/sources.list.d/chroma.list /usr/share/keyrings/chroma.gpg
 
 # Fedora, RHEL
-sudo dnf remove collector
+sudo dnf remove chroma-cli
 sudo rm /etc/yum.repos.d/chroma.repo
 
 # openSUSE
-sudo zypper remove collector
+sudo zypper remove chroma-cli
 sudo zypper removerepo chroma
 ```
 

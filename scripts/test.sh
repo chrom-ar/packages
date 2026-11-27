@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the repositories with a throwaway key, serves them, and installs
-# collector from them with apt (Debian) and dnf (Fedora), each verifying
-# the signatures. Needs Docker; and gh, unless given a directory of
-# packages (e.g. collector-cli's dist/ after make release-snapshot).
+# every package they have (chroma-cli, once released) with apt (Debian) and dnf
+# (Fedora), each verifying the signatures. Needs Docker; and gh, unless given a directory of
+# packages (e.g. chroma-cli's dist/ after make release-snapshot).
 #
 #   scripts/test.sh [<packages dir>]
 set -euo pipefail
@@ -27,6 +27,12 @@ if [ -z "$(ls -A "$work/pkgs")" ]; then
 	echo "nothing released yet: nothing to test"
 	exit 0
 fi
+# The packages, from the file names: chroma-cli_linux_amd64.deb is chroma-cli.
+pkgs=$(for deb in "$work"/pkgs/*_linux_*.deb; do
+	deb=${deb##*/}
+	echo "${deb%%_linux_*}"
+done | sort -u | xargs)
+echo "== packages: $pkgs"
 
 docker network create "$net" >/dev/null
 url=http://$net-site:8000
@@ -48,20 +54,20 @@ docker run -d --name "$net-site" --network "$net" -v "$work/site:/site:ro" \
 	python:3-alpine python -m http.server 8000 --directory /site >/dev/null
 
 echo "== apt (Debian)"
-docker run --rm --network "$net" -e DEBIAN_FRONTEND=noninteractive debian:stable-slim bash -euc '
+docker run --rm --network "$net" -e DEBIAN_FRONTEND=noninteractive -e PKGS="$pkgs" debian:stable-slim bash -euc '
 	apt-get update -qq >/dev/null && apt-get install -qq -y curl >/dev/null
 	until curl -fsS '"$url"'/chroma.gpg -o /usr/share/keyrings/chroma.gpg; do sleep 1; done
 	echo "deb [signed-by=/usr/share/keyrings/chroma.gpg] '"$url"'/apt stable main" >/etc/apt/sources.list.d/chroma.list
 	apt-get update -qq >/dev/null
-	apt-get install -qq -y collector >/dev/null
-	collector --version
+	apt-get install -qq -y $PKGS >/dev/null
+	for bin in $(dpkg -L $PKGS | grep "^/usr/bin/."); do "$bin" --version; done
 '
 
 echo "== dnf (Fedora)"
-docker run --rm --network "$net" fedora:latest bash -euc '
+docker run --rm --network "$net" -e PKGS="$pkgs" fedora:latest bash -euc '
 	curl -fsS '"$url"'/rpm/chroma.repo -o /etc/yum.repos.d/chroma.repo
-	dnf install -q -y collector
-	rpm -q --qf "%{NAME} %{VERSION} signed: %{RSAHEADER:pgpsig}\n" collector
-	collector --version
+	dnf install -q -y $PKGS
+	rpm -q --qf "%{NAME} %{VERSION} signed: %{RSAHEADER:pgpsig}\n" $PKGS
+	for bin in $(rpm -ql $PKGS | grep "^/usr/bin/."); do "$bin" --version; done
 '
 echo "== ok"

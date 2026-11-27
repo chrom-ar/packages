@@ -1,4 +1,5 @@
 #!/bin/sh
+# Deprecated: chroma replaces hkr (see chroma/install.sh).
 # Installs the HKr CLI (hkr) on macOS or Linux, amd64 or arm64:
 #
 #   curl -fsSL https://packages.chrom.ar/hkr/install.sh | sh
@@ -19,6 +20,9 @@ fail() {
 	echo "hkr install: $*" >&2
 	exit 1
 }
+
+echo "hkr install: hkr is deprecated; chroma replaces it:" >&2
+echo "  curl -fsSL https://packages.chrom.ar/chroma/install.sh | sh" >&2
 
 if [ -z "${HKR_NO_BREW:-}${HKR_VERSION:-}${HKR_INSTALL_DIR:-}${HKR_DOWNLOAD_URL:-}" ] &&
 	command -v brew >/dev/null 2>&1; then
