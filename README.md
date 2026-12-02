@@ -8,6 +8,11 @@ already have an unrelated `chroma`; the command is `chroma`.
 > <command>` is now `chroma collector <command>`. Their packages and
 > installers still work, but get no new features; switch to `chroma`.
 
+> The same repositories also carry
+> [`hkr-connector`](https://github.com/chrom-ar/hkr-connector), which lets
+> HKr test a network from the inside: `sudo apt install hkr-connector` or
+> `sudo dnf install hkr-connector` once the repository is added below.
+
 ## macOS and Linux
 
 ```sh
