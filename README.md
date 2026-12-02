@@ -4,10 +4,6 @@ Install [`chroma`](https://github.com/chrom-ar/chroma-cli), Chroma's
 command-line tool. Its package is `chroma-cli`, since distributions
 already have an unrelated `chroma`; the command is `chroma`.
 
-> `chroma` replaces the deprecated `collector` and `hkr` CLIs: `collector
-> <command>` is now `chroma collector <command>`. Their packages and
-> installers still work, but get no new features; switch to `chroma`.
-
 > The same repositories also carry
 > [`hkr-connector`](https://github.com/chrom-ar/hkr-connector), which lets
 > HKr test a network from the inside: `sudo apt install hkr-connector` or
