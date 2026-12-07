@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Runs chroma/install.sh against a folder of release archives (chroma-cli's
+# Runs <tool>/install.sh against a folder of release archives (the tool's
 # dist/ after make release-snapshot), served locally, on Debian and Alpine:
 # it installs, the binary runs, and a tampered archive is refused. Needs
 # Docker.
 #
-#   scripts/test-install.sh <dist dir>
+#   scripts/test-install.sh <tool> <dist dir>   (e.g. chroma, vora)
 set -euo pipefail
 
-if [ $# -ne 1 ]; then
-	echo "usage: $0 <dist dir>" >&2
+if [ $# -ne 2 ]; then
+	echo "usage: $0 <tool> <dist dir>" >&2
 	exit 2
 fi
+tool=$1
+env=$(echo "$tool" | tr '[:lower:]' '[:upper:]')
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
-net=chroma-install-test-$$
+net=$tool-install-test-$$
 cleanup() {
 	docker rm -f "$net-site" >/dev/null 2>&1 || true
 	docker network rm "$net" >/dev/null 2>&1 || true
@@ -22,7 +24,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$work/site/latest/download" "$work/bad/latest/download"
-cp "$1"/chroma_linux_*.tar.gz "$1"/checksums.txt "$work/site/latest/download/"
+cp "$2"/"$tool"_linux_*.tar.gz "$2"/checksums.txt "$work/site/latest/download/"
 cp "$work/site/latest/download/"* "$work/bad/latest/download/"
 for f in "$work/bad/latest/download/"*.tar.gz; do echo tampered >>"$f"; done
 chmod -R a+rX "$work"
@@ -34,15 +36,15 @@ url=http://$net-site:8000
 
 for image in debian:stable-slim alpine:latest; do
 	echo "== $image"
-	docker run --rm --network "$net" -v "$root/chroma/install.sh:/install.sh:ro" "$image" sh -euc '
+	docker run --rm --network "$net" -v "$root/$tool/install.sh:/install.sh:ro" "$image" sh -euc '
 		command -v curl >/dev/null || { apt-get update -qq >/dev/null 2>&1 && apt-get install -qq -y curl >/dev/null 2>&1; } || apk add -q curl
 		until curl -fsS '"$url"'/site/latest/download/checksums.txt >/dev/null; do sleep 1; done
-		CHROMA_DOWNLOAD_URL='"$url"'/site sh /install.sh
-		chroma --version
-		if CHROMA_DOWNLOAD_URL='"$url"'/bad CHROMA_INSTALL_DIR=/tmp/bad sh /install.sh; then
+		'"$env"'_DOWNLOAD_URL='"$url"'/site sh /install.sh
+		'"$tool"' --version
+		if '"$env"'_DOWNLOAD_URL='"$url"'/bad '"$env"'_INSTALL_DIR=/tmp/bad sh /install.sh; then
 			echo "a tampered archive was installed" >&2; exit 1
 		fi
-		test ! -e /tmp/bad/chroma
+		test ! -e /tmp/bad/'"$tool"'
 	'
 done
 echo "== ok"

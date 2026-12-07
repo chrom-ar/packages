@@ -8,6 +8,11 @@ already have an unrelated `chroma`; the command is `chroma`.
 > [`hkr-connector`](https://github.com/chrom-ar/hkr-connector), which lets
 > HKr test a network from the inside: `sudo apt install hkr-connector` or
 > `sudo dnf install hkr-connector` once the repository is added below.
+>
+> And [`vora`](https://github.com/chrom-ar/vora-cli), Vora's command-line
+> tool: `curl -fsSL https://packages.chrom.ar/vora/install.sh | sh`, or
+> `sudo apt install vora` / `sudo dnf install vora` once the repository
+> is added below.
 
 ## macOS and Linux
 
