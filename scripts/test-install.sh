@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs <tool>/install.sh against a folder of release archives (the tool's
-# dist/ after make release-snapshot), served locally, on Debian and Alpine:
-# it installs, the binary runs, and a tampered archive is refused. Needs
-# Docker.
+# dist/ after make release-snapshot), signed with a throwaway key and served
+# locally: it installs on Debian and Alpine, and refuses everything that isn't
+# signed for that tool and version. Needs Docker.
 #
 #   scripts/test-install.sh <tool> <dist dir>   (e.g. chroma, vora)
 set -euo pipefail
@@ -23,28 +23,79 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$work/site/latest/download" "$work/bad/latest/download"
-cp "$2"/"$tool"_linux_*.tar.gz "$2"/checksums.txt "$work/site/latest/download/"
-cp "$work/site/latest/download/"* "$work/bad/latest/download/"
-for f in "$work/bad/latest/download/"*.tar.gz; do echo tampered >>"$f"; done
-chmod -R a+rX "$work"
+# Release 2.0.0 is good. The others, each wrong in its own way, are named by it.
+releases=$work/site/download
+mkdir -p "$releases/v2.0.0"
+cp "$2"/"$tool"_linux_*.tar.gz "$2"/checksums.txt "$releases/v2.0.0/"
+for v in unsigned forged changed archive old other; do cp -R "$releases/v2.0.0" "$releases/v$v"; done
+for key in key spare thief; do ssh-keygen -q -t ed25519 -N '' -C "$key" -f "$work/$key"; done
+cat "$work/key.pub" "$work/spare.pub" >"$work/keys"
+sign() { ssh-keygen -q -Y sign -f "$work/$2" -n "$3" "$releases/$1/checksums.txt"; }
+sign v2.0.0 key "$tool-release-2.0.0"
+sign vforged thief "$tool-release-forged"
+sign vchanged key "$tool-release-changed"
+echo "$(printf '0%.0s' $(seq 64))  extra" >>"$releases/vchanged/checksums.txt"
+sign varchive key "$tool-release-archive"
+for f in "$releases"/varchive/*.tar.gz; do echo tampered >>"$f"; done
+sign vold key "$tool-release-1.0.0"
+sign vother key "another-release-other"
+cp -R "$releases/v2.0.0" "$releases/vspare"
+rm "$releases/vspare/checksums.txt.sig"
+sign vspare spare "$tool-release-spare"
+RELEASE_KEYS=$work/keys "$root/scripts/stamp.sh" "$tool" 2.0.0 >"$work/site/install.sh"
+
+cat >"$work/site/test.sh" <<'TEST'
+set -eu
+export "${ENV}_DOWNLOAD_URL=$URL"
+# run <version> [VAR=value]: installs it into a new directory.
+run() {
+	rm -rf /tmp/to
+	env "${ENV}_INSTALL_DIR=/tmp/to" "${ENV}_VERSION=$1" ${2:-} sh /site/install.sh >/tmp/out 2>&1
+}
+refused() { # <version> <what it says>
+	if run "$1"; then echo "$1 was installed" >&2; exit 1; fi
+	[ ! -e "/tmp/to/$TOOL" ] || { echo "$1 left a binary" >&2; exit 1; }
+	grep -q "$2" /tmp/out || { echo "$1 said:" >&2; cat /tmp/out >&2; exit 1; }
+	echo "refused $1: $(grep "$2" /tmp/out | cut -c1-110)"
+}
+if [ "$EXPECT" != ok ]; then
+	refused 2.0.0 "$EXPECT"
+	run 2.0.0 "${ENV}_SKIP_SIGNATURE=1"
+	grep -q "^NOT verified" /tmp/out
+	! grep -q "^Signed by" /tmp/out
+	echo "skipping it says NOT verified"
+	exit 0
+fi
+sh /site/install.sh
+"$TOOL" --version
+run spare && grep "^Signed by Chroma" /tmp/out
+refused unsigned "couldn't download the signature"
+refused forged "signature isn't Chroma's"
+refused changed "signature isn't Chroma's"
+refused archive "doesn't match its checksum"
+refused old "signature isn't Chroma's"
+refused other "signature isn't Chroma's"
+TEST
+chmod -R a+rX "$work/site"
 
 docker network create "$net" >/dev/null
-docker run -d --name "$net-site" --network "$net" -v "$work:/srv:ro" \
+docker run -d --name "$net-site" --network "$net" --cpus 0.5 --memory 128m -v "$work/site:/srv:ro" \
 	python:3-alpine python -m http.server 8000 --directory /srv >/dev/null
-url=http://$net-site:8000
 
-for image in debian:stable-slim alpine:latest; do
-	echo "== $image"
-	docker run --rm --network "$net" -v "$root/$tool/install.sh:/install.sh:ro" "$image" sh -euc '
-		command -v curl >/dev/null || { apt-get update -qq >/dev/null 2>&1 && apt-get install -qq -y curl >/dev/null 2>&1; } || apk add -q curl
-		until curl -fsS '"$url"'/site/latest/download/checksums.txt >/dev/null; do sleep 1; done
-		'"$env"'_DOWNLOAD_URL='"$url"'/site sh /install.sh
-		'"$tool"' --version
-		if '"$env"'_DOWNLOAD_URL='"$url"'/bad '"$env"'_INSTALL_DIR=/tmp/bad sh /install.sh; then
-			echo "a tampered archive was installed" >&2; exit 1
-		fi
-		test ! -e /tmp/bad/'"$tool"'
-	'
-done
+# try <image> <ok, or what it says when it refuses> <command that adds what it lacks>
+try() {
+	echo "== $1 ${3:+($3)}"
+	docker run --rm --network "$net" --cpus 2 --memory 1g -v "$work/site:/site:ro" \
+		-e ENV="$env" -e TOOL="$tool" -e EXPECT="$2" -e URL="http://$net-site:8000" "$1" sh -euc "
+		{ $3; } >/dev/null 2>&1
+		sh /site/test.sh"
+}
+apt='apt-get update; apt-get install -y curl'
+try debian:stable-slim ok "$apt openssh-client"
+try alpine:latest ok 'apk add openssh-keygen' # With busybox's wget.
+try ubuntu:20.04 ok "$apt openssh-client"     # OpenSSH 8.2
+try debian:stable-slim 'needs ssh-keygen' "$apt"
+try alpine:latest 'needs ssh-keygen' true
+try ubuntu:18.04 'too old' "$apt openssh-client" # OpenSSH 7.6
+try rockylinux:8 'too old' 'dnf install -y openssh' # OpenSSH 8.0
 echo "== ok"

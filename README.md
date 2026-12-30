@@ -20,7 +20,8 @@ already have an unrelated `chroma`; the command is `chroma`.
 curl -fsSL https://packages.chrom.ar/chroma/install.sh | sh
 ```
 
-Run it again to upgrade.
+Run it again to upgrade. It checks that we signed the release, with
+`ssh-keygen` (OpenSSH 8.1 or later), against [these keys](release-keys).
 
 ## Debian, Ubuntu
 

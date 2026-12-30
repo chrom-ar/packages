@@ -1,0 +1,2 @@
+# The public keys that sign releases: the one in use, then the spare. Paste
+# each .pub file's line. The installers and publish.yml accept both.

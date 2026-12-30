@@ -77,8 +77,9 @@ EOF
 # Each tool's one-line installer for macOS and Linux, at /<tool>/install.sh.
 for installer in "$(dirname "$0")"/../*/install.sh; do
 	tool=$(basename "$(dirname "$installer")")
+	[ -f "$pkgs/versions/$tool" ] || { echo "$0: no verified release of $tool" >&2; exit 1; }
 	mkdir -p "$site/$tool"
-	cp "$installer" "$site/$tool/install.sh"
+	"$(dirname "$0")/stamp.sh" "$tool" "$(cat "$pkgs/versions/$tool")" >"$site/$tool/install.sh"
 done
 
 # People who open the site, or a repository's folder, in a browser get the
