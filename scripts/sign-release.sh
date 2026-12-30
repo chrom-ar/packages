@@ -4,7 +4,7 @@
 # your own terminal: it asks for the key's passphrase. Safe to run again, and
 # on a release already published, which only gains its signature.
 #
-#   scripts/sign-release.sh <tool> <version>   (e.g. chroma 0.8.31)
+#   scripts/sign-release.sh <tool> <version>   (e.g. chroma 0.8.31, hkr-connector 0.1.3)
 #
 # RELEASE_KEY is the private key (~/.ssh/chroma-release unless set).
 # Needs gh, signed in (as its active account or another) with write access to
@@ -14,17 +14,24 @@ set -euo pipefail
 [ $# -eq 2 ] || { echo "usage: $0 <tool> <version>" >&2; exit 2; }
 root=$(cd "$(dirname "$0")/.." && pwd)
 tool=$1 version=${2#v}
-tag=v$version repo=chrom-ar/$tool-cli tap=chrom-ar/homebrew-tap
+tag=v$version tap=chrom-ar/homebrew-tap
+repo=$(awk -v tool="$tool" '$2 == tool && !/^#/ { print $1 }' "$root/products")
 key=${RELEASE_KEY:-$HOME/.ssh/chroma-release}
-[ -f "$root/$tool/cask.rb" ] || { echo "$0: no tool $tool here" >&2; exit 2; }
+[ -n "$repo" ] || { echo "$0: no $tool in products" >&2; exit 2; }
 [ -f "$key" ] || { echo "$0: no key at $key; see RELEASING.md" >&2; exit 2; }
+
+# Not every product has a Homebrew cask or an installer of its own.
+cask=$root/$tool/cask.rb
+[ -f "$cask" ] || cask=''
+packages='apt and dnf'
+[ ! -f "$root/$tool/install.sh" ] || packages='apt, dnf and the installer'
 
 . "$root/scripts/ui.sh"
 files=$work/files
 mkdir "$files"
 
 title "$tool $version" "$repo"
-use_account push "$repo" "$tap" chrom-ar/packages
+use_account push "$repo" ${cask:+"$tap"} chrom-ar/packages
 
 step 'Downloading the release'
 draft=$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft)
@@ -64,24 +71,27 @@ if [ "$draft" = true ]; then
 	ok 'Published'
 fi
 
-step 'Updating Homebrew'
+step 'Checking which release is the latest'
 latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
 if [ "$latest" != "$tag" ]; then
-	ok 'Homebrew, apt and dnf stay as they are' "$latest is the latest"
+	ok "What people install stays as it is" "$latest is the latest"
 else
-	cask=$(sed "s/@VERSION@/$version/" "$root/$tool/cask.rb")
-	while read -r sum file; do cask=${cask//@$file@/$sum}; done <"$files/checksums.txt"
-	case $cask in *'"@'*) echo "checksums.txt lacks an archive the cask needs"; exit 1 ;; esac
-	path=repos/$tap/contents/Casks/$tool.rb
-	if [ "$(gh api "$path" --jq .content | base64 -d)" != "$cask" ]; then
-		gh api -X PUT "$path" -f message="$tool $version" -f sha="$(gh api "$path" --jq .sha)" \
-			-f content="$(printf '%s\n' "$cask" | base64 | tr -d '\n')" --silent
+	if [ -n "$cask" ]; then
+		step 'Updating Homebrew'
+		new=$(sed "s/@VERSION@/$version/" "$cask")
+		while read -r sum file; do new=${new//@$file@/$sum}; done <"$files/checksums.txt"
+		case $new in *'"@'*) echo "checksums.txt lacks an archive the cask needs"; exit 1 ;; esac
+		path=repos/$tap/contents/Casks/$tool.rb
+		if [ "$(gh api "$path" --jq .content | base64 -d)" != "$new" ]; then
+			gh api -X PUT "$path" -f message="$tool $version" -f sha="$(gh api "$path" --jq .sha)" \
+				-f content="$(printf '%s\n' "$new" | base64 | tr -d '\n')" --silent
+		fi
+		ok 'Homebrew'
 	fi
-	ok 'Homebrew'
 
-	step 'Starting apt, dnf and the installer'
+	step "Starting $packages"
 	gh api repos/chrom-ar/packages/dispatches -f event_type=release --silent
-	ok 'apt, dnf and the installer' 'packages.chrom.ar follows in a few minutes'
+	ok "$packages" 'packages.chrom.ar follows in a few minutes'
 fi
 
 say

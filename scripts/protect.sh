@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # Lets only administrators change what people install from: master in packages
-# and homebrew-tap. And takes away the token with which the CLIs' CI could
-# write to both. Run by an administrator; safe to run again.
+# and homebrew-tap. And takes away the tokens with which the products' CI could
+# write to them. Run by an administrator; safe to run again.
 #
 #   scripts/protect.sh          protects
-#   scripts/protect.sh --undo   removes the rules (the token has to be made anew)
+#   scripts/protect.sh --undo   removes the rules (the tokens have to be made anew)
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 . "$root/scripts/ui.sh"
 advice='Fix that and run it again: it is safe to repeat.'
 
+products=$(awk '!/^#/ && NF { print $1 }' "$root/products")
+
 title 'Who can change what people install' 'packages, homebrew-tap'
-use_account admin chrom-ar/packages chrom-ar/homebrew-tap chrom-ar/chroma-cli chrom-ar/vora-cli
+# shellcheck disable=SC2086 # One word per repository.
+use_account admin chrom-ar/packages chrom-ar/homebrew-tap $products
 
 for repo in chrom-ar/packages chrom-ar/homebrew-tap; do
 	step "Changing $repo"
@@ -32,15 +35,15 @@ for repo in chrom-ar/packages chrom-ar/homebrew-tap; do
 	ok "$repo" 'only administrators change master'
 done
 [ "${1:-}" != --undo ] || { end; exit 0; }
-for repo in chrom-ar/chroma-cli chrom-ar/vora-cli; do
+for repo in $products; do
 	step "Removing $repo's token"
 	secrets=$(gh secret list --repo "$repo")
-	case $secrets in
-	*HOMEBREW_TAP_TOKEN*) gh secret delete HOMEBREW_TAP_TOKEN --repo "$repo" ;;
-	esac
-	ok "$repo" 'its CI has no HOMEBREW_TAP_TOKEN'
+	for name in HOMEBREW_TAP_TOKEN PACKAGES_TOKEN; do
+		case $secrets in *"$name"*) gh secret delete "$name" --repo "$repo" ;; esac
+	done
+	ok "$repo" 'its CI has no token for them'
 done
 say
-say "  ${bold}Now revoke the token itself$off"
+say "  ${bold}Now revoke the tokens themselves, if any is left$off"
 say '  https://github.com/settings/personal-access-tokens'
 end

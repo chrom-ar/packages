@@ -1,6 +1,6 @@
 # Signing releases
 
-CI builds `chroma` and `vora` and leaves each release as a draft. A person
+CI builds `chroma`, `vora` and `hkr-connector` and leaves each release as a draft. A person
 signs its `checksums.txt` with an SSH key that no computer but theirs has,
 publishes it, and only then Homebrew, apt and dnf get it:
 
@@ -11,8 +11,8 @@ scripts/sign-release.sh chroma 0.8.31
 It first checks that every file was built by that repository's release
 workflow, from that tag. The signature is for one tool and one version, so
 it can't pass for another's. `chroma/install.sh` and `vora/install.sh`
-refuse a release without it, and so does the publish workflow. Both
-trust the keys in `release-keys`. `hkr-connector` isn't signed yet.
+refuse a release without it, and so does the publish workflow, for all
+three. They trust the keys in `release-keys`.
 
 The site is only replaced when everything in it verifies: if a latest
 release isn't signed, publishing fails and people keep getting the last one.
@@ -31,31 +31,29 @@ then sign.
 
 There is no spare: the installers are fetched each time, so a new key is
 enough. Lost or stolen, make another, put its line in `release-keys` in place
-of the old one, sign the latest release of each tool again with it, and push.
+of the old one, sign the latest release of each product again with it, and push.
 New installs may fail for the minutes in between, but are never unverified.
 Older releases, signed only by the old key, stop installing: sign again the
 ones that matter.
 
-## Turning it on
+Sign only with a key that is already live: add a new key's line to
+`release-keys` and push first, keeping the old one, and sign with the new one
+once packages.chrom.ar has it. Otherwise new installs fail until it does. A
+lost or stolen key is the exception, as above.
 
-In this order; new installs work at every step.
+## Adding a product
 
-1. Make the key, as above.
-2. Sign the releases already out:
-   `scripts/sign-release.sh chroma 0.8.30`, `scripts/sign-release.sh vora 0.8.0`
-   (or whatever is the latest then).
-3. Push this repository. The new installers go live once those verify.
-4. Push the `chroma-cli` and `vora-cli` commits that make CI build drafts.
-   Don't release either between steps 2 and 4: it would come out unsigned.
-5. Run `scripts/protect.sh` as an administrator, then revoke the token it
-   names. Not before step 4: the old workflows need that token.
+As with `hkr-connector`, in this order: what's published keeps working at
+every step. Don't release the product between steps 2 and 4, or it comes out
+unsigned and nothing new is published until you sign it.
 
-From step 3 on, sign only with a key that is already live: add a new key's
-line to `release-keys` and push first, keeping the old one, and sign with the
-new one once packages.chrom.ar has it. Otherwise new installs fail until it
-does. A lost or stolen key is the exception, as above.
+1. Commit its line in `products`, here, without pushing.
+2. Sign the release already out: `scripts/sign-release.sh hkr-connector 0.1.2`.
+3. Push this repository, and wait for its publish run to pass.
+4. Push the product's commit that makes its CI build drafts.
+5. Run `scripts/protect.sh` as an administrator, then revoke the token its CI
+   had. Not before step 4: the old workflow needs it.
 
-To go back, revert this repository's commit and push: the previous
-installers return in minutes, and they work with signed releases too. To
-have CI publish by itself again, revert the CLIs' commits, run
-`scripts/protect.sh --undo` and give them a new `HOMEBREW_TAP_TOKEN`.
+To go back, revert this repository's commit and push: signed releases work
+without it too. To have CI publish by itself again, revert the product's
+commit, run `scripts/protect.sh --undo` and give it a new token.
