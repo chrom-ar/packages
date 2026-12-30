@@ -54,6 +54,11 @@ In this order; new installs work at every step.
 5. Run `scripts/protect.sh` as an administrator, then revoke the token it
    names. Not before step 4: the old workflows need that token.
 
+From step 3 on, sign only with a key that is already live: add a new key's
+line to `release-keys` and push first, keeping the old one, and sign with the
+new one once packages.chrom.ar has it. Otherwise new installs fail until it
+does. A stolen key is the exception, as above.
+
 To go back, revert this repository's commit and push: the previous
 installers return in minutes, and they work with signed releases too. To
 have CI publish by itself again, revert the CLIs' commits, run
