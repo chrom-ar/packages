@@ -7,14 +7,21 @@
 #   scripts/protect.sh --undo   removes the rules (the token has to be made anew)
 set -euo pipefail
 
+root=$(cd "$(dirname "$0")/.." && pwd)
+. "$root/scripts/ui.sh"
+advice='Fix that and run it again: it is safe to repeat.'
+
+title 'Who can change what people install' 'packages, homebrew-tap'
+use_account admin chrom-ar/packages chrom-ar/homebrew-tap chrom-ar/chroma-cli chrom-ar/vora-cli
+
 for repo in chrom-ar/packages chrom-ar/homebrew-tap; do
+	step "Changing $repo"
 	id=$(gh api "repos/$repo/rulesets" --jq '.[] | select(.name == "only-admins") | .id')
 	if [ "${1:-}" = --undo ]; then
-		[ -z "$id" ] || gh api -X DELETE "repos/$repo/rulesets/$id"
+		[ -z "$id" ] || gh api -X DELETE "repos/$repo/rulesets/$id" --silent
+		ok "$repo" 'no rule: whoever can write changes master'
 		continue
 	fi
-	[ "$(gh api "repos/$repo" --jq .permissions.admin)" = true ] ||
-		{ echo "you aren't an administrator of $repo: this would lock you out" >&2; exit 1; }
 	# Role 5 is the repository's administrators.
 	gh api -X "$([ -n "$id" ] && echo PUT || echo POST)" "repos/$repo/rulesets${id:+/$id}" --silent --input - <<-'JSON'
 		{"name": "only-admins", "target": "branch", "enforcement": "active",
@@ -22,12 +29,18 @@ for repo in chrom-ar/packages chrom-ar/homebrew-tap; do
 		 "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
 		 "rules": [{"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]}
 	JSON
-	echo "$repo: only administrators change master"
+	ok "$repo" 'only administrators change master'
 done
-[ "${1:-}" != --undo ] || exit 0
+[ "${1:-}" != --undo ] || { end; exit 0; }
 for repo in chrom-ar/chroma-cli chrom-ar/vora-cli; do
-	if gh secret list --repo "$repo" | grep -q '^HOMEBREW_TAP_TOKEN'; then
-		gh secret delete HOMEBREW_TAP_TOKEN --repo "$repo"
-	fi
+	step "Removing $repo's token"
+	secrets=$(gh secret list --repo "$repo")
+	case $secrets in
+	*HOMEBREW_TAP_TOKEN*) gh secret delete HOMEBREW_TAP_TOKEN --repo "$repo" ;;
+	esac
+	ok "$repo" 'its CI has no HOMEBREW_TAP_TOKEN'
 done
-echo "Now revoke the token itself: https://github.com/settings/personal-access-tokens"
+say
+say "  ${bold}Now revoke the token itself$off"
+say '  https://github.com/settings/personal-access-tokens'
+end
