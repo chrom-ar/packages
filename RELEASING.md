@@ -17,34 +17,30 @@ trust the keys in `release-keys`. `hkr-connector` isn't signed yet.
 The site is only replaced when everything in it verifies: if a latest
 release isn't signed, publishing fails and people keep getting the last one.
 
-## The keys
+## The key
 
-One in use and one spare, each with its own passphrase. `DRIVE` is a drive kept
-away from this computer; the spare is never on the computer itself.
+One, with a passphrase, on the computer of whoever releases:
 
 ```sh
-DRIVE=/Volumes/NAME
 ssh-keygen -t ed25519 -a 200 -C chroma-release-1 -f ~/.ssh/chroma-release
-ssh-keygen -t ed25519 -a 200 -C chroma-release-2 -f "$DRIVE/chroma-release-spare"
-cp ~/.ssh/chroma-release "$DRIVE/chroma-release"
-cat ~/.ssh/chroma-release.pub "$DRIVE/chroma-release-spare.pub" >>release-keys
+cat ~/.ssh/chroma-release.pub >>release-keys
 ```
 
-Don't add them to ssh-agent or the keychain: whatever runs as you could
+Don't add it to ssh-agent or the keychain: whatever runs as you could
 then sign.
 
-- **Lost key**: sign with the spare (`RELEASE_KEY=…`), and replace the lost
-  one's line in `release-keys` with a new key's.
-- **Stolen key**: remove its line from `release-keys` first. Then sign the
-  latest release of each tool again with the spare, and push. Installs may
-  fail until the push is published, but are never unverified. Anything
-  older signed only by the stolen key stops installing.
+There is no spare: the installers are fetched each time, so a new key is
+enough. Lost or stolen, make another, put its line in `release-keys` in place
+of the old one, sign the latest release of each tool again with it, and push.
+New installs may fail for the minutes in between, but are never unverified.
+Older releases, signed only by the old key, stop installing: sign again the
+ones that matter.
 
 ## Turning it on
 
 In this order; new installs work at every step.
 
-1. Make the keys, as above.
+1. Make the key, as above.
 2. Sign the releases already out:
    `scripts/sign-release.sh chroma 0.8.30`, `scripts/sign-release.sh vora 0.8.0`
    (or whatever is the latest then).
@@ -57,7 +53,7 @@ In this order; new installs work at every step.
 From step 3 on, sign only with a key that is already live: add a new key's
 line to `release-keys` and push first, keeping the old one, and sign with the
 new one once packages.chrom.ar has it. Otherwise new installs fail until it
-does. A stolen key is the exception, as above.
+does. A lost or stolen key is the exception, as above.
 
 To go back, revert this repository's commit and push: the previous
 installers return in minutes, and they work with signed releases too. To

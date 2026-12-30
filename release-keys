@@ -1,2 +1,3 @@
-# The public keys that sign releases: the one in use, then the spare. Paste
-# each .pub file's line. The installers and publish.yml accept both.
+# The public keys that sign releases, a .pub file's line each. The installers
+# and publish.yml accept any of them.
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEs7uf6oXTh4STfKvKPOulx9D2i8MsZRMFvIlsFAWQry chroma-release-1
