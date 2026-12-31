@@ -43,14 +43,14 @@ url=http://$net-site:8000
 
 echo "== build"
 docker run --rm --cpus 2 --memory 2g -e DEBIAN_FRONTEND=noninteractive -e OWNER="$(id -u):$(id -g)" -v "$root:/repo:ro" -v "$work:/work" ubuntu:24.04 bash -euc '
+	# Root in here: hand the site back, even on failure, so the cleanup can remove it.
+	trap "chown -R $OWNER /work" EXIT
 	apt-get update -qq >/dev/null
-	apt-get install -qq -y apt-utils createrepo-c rpm gpg >/dev/null
+	apt-get install -qq -y apt-utils createrepo-c rpm gpg openssh-client >/dev/null
 	# A short path: gpg-agent fails on long socket paths.
 	export GNUPGHOME=$(mktemp -d /tmp/g.XXXX)
 	gpg --batch --quiet --passphrase "" --quick-gen-key "Chroma test <test@example.com>" rsa4096 sign never
 	KEY=test@example.com /repo/scripts/build.sh /work/pkgs /work/site '"$url"'
-	# Root in here; hand the site back so the cleanup can remove it.
-	chown -R "$OWNER" /work/site
 	chmod -R a+rX /work/site
 '
 

@@ -8,6 +8,7 @@
 set -euo pipefail
 
 keys=${RELEASE_KEYS:-$(cd "$(dirname "$0")/.." && pwd)/release-keys}
+command -v ssh-keygen >/dev/null || { echo "$0: needs ssh-keygen (openssh-client)" >&2; exit 1; }
 found=''
 while read -r type key comment || [ -n "$type" ]; do
 	case $type in
