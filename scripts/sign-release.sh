@@ -6,7 +6,7 @@
 #
 #   scripts/sign-release.sh <tool> <version>   (e.g. chroma 0.8.31, hkr-connector 0.1.3)
 #
-# RELEASE_KEY is the private key (~/.ssh/chroma-release unless set).
+# RELEASE_KEY is the private key (~/.ssh/chroma-release-2 unless set).
 # Needs gh, signed in (as its active account or another) with write access to
 # the tool, homebrew-tap and packages repositories.
 set -euo pipefail
@@ -16,7 +16,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 tool=$1 version=${2#v}
 tag=v$version tap=chrom-ar/homebrew-tap
 repo=$(awk -v tool="$tool" '$2 == tool && !/^#/ { print $1 }' "$root/products")
-key=${RELEASE_KEY:-$HOME/.ssh/chroma-release}
+key=${RELEASE_KEY:-$HOME/.ssh/chroma-release-2}
 [ -n "$repo" ] || { echo "$0: no $tool in products" >&2; exit 2; }
 [ -f "$key" ] || { echo "$0: no key at $key; see RELEASING.md" >&2; exit 2; }
 

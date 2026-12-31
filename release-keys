@@ -1,3 +1,4 @@
 # The public keys that sign releases, a .pub file's line each. The installers
 # and publish.yml accept any of them.
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEs7uf6oXTh4STfKvKPOulx9D2i8MsZRMFvIlsFAWQry chroma-release-1
+ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJLojss6eD84jpgGwkbbutfH74vNRrc2gj5DTcBSv+DIMN50WEtOMyzy79AHhbL+qW2G4Zc+VjiIvTrJrtwRgG2guYATyiHsvCGZrtw0Oc4wkiNVogWMWDO5EfdrKTNq8A== chroma-release-2
