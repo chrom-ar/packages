@@ -1,3 +1,3 @@
 # The public keys that sign releases, a .pub file's line each. The installers
 # and publish.yml accept any of them.
-ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJLojss6eD84jpgGwkbbutfH74vNRrc2gj5DTcBSv+DIMN50WEtOMyzy79AHhbL+qW2G4Zc+VjiIvTrJrtwRgG2guYATyiHsvCGZrtw0Oc4wkiNVogWMWDO5EfdrKTNq8A== chroma-release-2
+ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJLojss6eD84jpgGwkbbutfH74vNRrc2gj5DTcBSv+DIMN50WEtOMyzy79AHhbL+qW2G4Zc+VjiIvTrJrtwRgG2guYATyiHsvCGZrtw0Oc4wkiNVogWMWDO5EfdrKTNq8A== chroma-release

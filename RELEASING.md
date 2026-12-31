@@ -22,8 +22,8 @@ release isn't signed, publishing fails and people keep getting the last one.
 One, with a passphrase, on the computer of whoever releases:
 
 ```sh
-ssh-keygen -t ecdsa -b 384 -a 200 -C chroma-release-2 -f ~/.ssh/chroma-release-2
-cat ~/.ssh/chroma-release-2.pub >>release-keys
+ssh-keygen -t ecdsa -b 384 -a 200 -C chroma-release -f ~/.ssh/chroma-release
+cat ~/.ssh/chroma-release.pub >>release-keys
 ```
 
 Don't add it to ssh-agent or the keychain: whatever runs as you could
