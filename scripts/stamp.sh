@@ -8,8 +8,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-signers=$(sed -n 's/^ssh-/release ssh-/p' "${RELEASE_KEYS:-$root/release-keys}")
-[ -n "$signers" ] || { echo "$0: release-keys has no key" >&2; exit 1; }
+signers=$("$root/scripts/signers.sh")
 script=$(cat "$root/$1/install.sh")
 script=${script/@VERSION@/$2}
 printf '%s\n' "${script/@SIGNERS@/$signers}"

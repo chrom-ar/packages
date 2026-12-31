@@ -11,7 +11,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 tool=$1 version=$2
 signers=$(mktemp)
 trap 'rm -f "$signers"' EXIT
-sed -n 's/^ssh-/release ssh-/p' "${RELEASE_KEYS:-$root/release-keys}" >"$signers"
+"$root/scripts/signers.sh" >"$signers"
 cd "$3"
 ssh-keygen -Y verify -f "$signers" -I release -n "$tool-release-$version" -s checksums.txt.sig <checksums.txt ||
 	{ echo "$tool $version isn't signed with a key in release-keys" >&2; exit 1; }
